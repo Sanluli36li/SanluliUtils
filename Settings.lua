@@ -400,7 +400,7 @@ local settings = {
                     controlType = CONTROL_TYPE.SECTION_HEADER,
                     name = L["addons.simulationcraft.title"],
                     isVisible = function ()
-                        return true -- GetAddOnEnableState(nil, "SimulationCraft") >= 1
+                        return C_AddOns.DoesAddOnExist("SimulationCraft")
                     end
                 },
                 {
@@ -413,7 +413,7 @@ local settings = {
                         SanluliUtils.Modules.addons.SetSimulationCraftMinimap(not value)
                     end,
                     isVisible = function ()
-                        return true -- GetAddOnEnableState(nil, "SimulationCraft") >= 1
+                        return C_AddOns.DoesAddOnExist("SimulationCraft")
                     end
                 }
             }
