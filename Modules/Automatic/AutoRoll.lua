@@ -13,12 +13,15 @@ local LOCALE_MESSAGE_GREED = "automatic.autoRoll.message.greed"
 local LOCALE_MESSAGE_PASS = "automatic.autoRoll.message.pass"
 
 local function removeWaitingRolls(rollID)
-    local waitingRolls = GroupLootContainer.waitingRolls
-    if #waitingRolls > 0 then
-        for i = #waitingRolls, 1 ,-1 do
-            if waitingRolls[i].rollID == rollID then
-                table.remove(waitingRolls, i)
-            end
+    -- waitingRolls 为暴雪内部字段, 缺失时直接跳过, 避免报错
+    local container = GroupLootContainer
+    local waitingRolls = container and container.waitingRolls
+    if type(waitingRolls) ~= "table" then return end
+
+    for i = #waitingRolls, 1, -1 do
+        local entry = waitingRolls[i]
+        if entry == rollID or (type(entry) == "table" and entry.rollID == rollID) then
+            table.remove(waitingRolls, i)
         end
     end
 end
@@ -27,6 +30,9 @@ local function HandleLootRoll(rollID)
     if Module:GetConfig(CONFIG_ENABLE) then
         local texture, name, count, quality, bindOnPickUp, canNeed, canGreed, canDisenchant, reasonNeed, reasonGreed, reasonDisenchant, deSkillRequired, canTransmog = GetLootRollItemInfo(rollID)
         local itemLink = GetLootRollItemLink(rollID)
+
+        -- 骰子已失效时中止, 避免对无效 rollID 调用 RollOnLoot
+        if not itemLink then return end
 
         if not canNeed then
             local reasonText = ""
@@ -43,6 +49,11 @@ local function HandleLootRoll(rollID)
                     removeWaitingRolls(rollID)
                     RollOnLoot(rollID, 2)   -- 贪婪
                     SanluliUtils:Print(L[LOCALE_MESSAGE_GREED]:format(itemLink)..reasonText)
+                else
+                    -- 既不能幻化也不能贪婪, 只剩放弃, 主动放弃以省去等待
+                    removeWaitingRolls(rollID)
+                    RollOnLoot(rollID, 0)   -- 放弃
+                    SanluliUtils:Print(L[LOCALE_MESSAGE_PASS]:format(itemLink)..reasonText)
                 end
             else
                 removeWaitingRolls(rollID)
