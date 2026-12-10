@@ -5,6 +5,8 @@ _G[ADDON_NAME] = AddOn
 AddOn.Locale = {}	-- 本地化表
 AddOn.Modules = {}	-- 模块表
 
+local ModuleOrder = {}	-- 模块创建顺序 (即文件加载顺序), 保证遍历顺序稳定
+
 local ADDON_DATABASE = ADDON_NAME.."DB"
 
 local Listener = CreateFrame('Frame')
@@ -63,6 +65,8 @@ end
 
 -- 获取配置项
 -- 配置键缓存, 避免每次读取配置都进行字符串拼接 (批量刷新物品时配置读取会发生数千次)
+-- 注意: 不传 key 时返回的是整个模块配置表, 只有当模块名恰好等于配置键时才会读到布尔值,
+-- 模块里请始终显式传 key
 local configKeyCache = {}
 function AddOn:GetConfig(module, key)
 	if self.Database then
@@ -126,6 +130,7 @@ function AddOn:NewModule(name)
 	self.Modules[name] = module
 	setmetatable(module, {__index = ModulePrototype})
 	module.name = name
+	ModuleOrder[#ModuleOrder + 1] = name
 
 	return module
 end
@@ -139,7 +144,8 @@ end
 -- setmetatable(AddOn, {__index = AddOn.Modules})
 
 function AddOn:ForAllModules(event, ...)
-	for _, module in pairs(AddOn.Modules) do
+	for _, name in ipairs(ModuleOrder) do
+		local module = AddOn.Modules[name]
 		if type(module) == 'table' and module[event] then
 			module[event](module, ...)
 		end
