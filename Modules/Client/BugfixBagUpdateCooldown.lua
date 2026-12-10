@@ -3,8 +3,8 @@ local ADDON_NAME, SanluliUtils = ...
 local Module = SanluliUtils:NewModule("client.bugfix.bagUpdateCooldown")
 local L = SanluliUtils.Locale
 
--- 对应设置项 client 里的 "client.bugfix.bagUpdateCooldown"
-local CONFIG_ENABLE = "bugfix.bagUpdateCooldown"
+-- 设置项的完整键是 client.bugfix.bagUpdateCooldown.enable
+local CONFIG_ENABLE = "enable"
 
 local updatedThisFrame = {}
 

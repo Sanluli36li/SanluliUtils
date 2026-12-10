@@ -3,8 +3,8 @@ local ADDON_NAME, SanluliUtils = ...
 local Module = SanluliUtils:NewModule("blizzardui.forceShowPowerBarAltStatus")
 local L = SanluliUtils.Locale
 
--- 对应设置项 client/blizzardui 里的 "blizzardui.forceShowPowerBarAltStatus"
-local CONFIG_ENABLE = "forceShowPowerBarAltStatus"
+-- 设置项的完整键是 blizzardui.forceShowPowerBarAltStatus.enable
+local CONFIG_ENABLE = "enable"
 
 hooksecurefunc(PlayerPowerBarAltStatusFrame, "Hide", function(self)
     if Module:GetConfig(CONFIG_ENABLE) then

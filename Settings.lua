@@ -198,7 +198,7 @@ local settings = {
             settingType = SETTING_TYPE.ADDON_VARIABLE,
             name = L["blizzardui.forceShowPowerBarAltStatus.title"],
             tooltip = L["blizzardui.forceShowPowerBarAltStatus.tooltip"],
-            key = "blizzardui.forceShowPowerBarAltStatus",
+            key = "blizzardui.forceShowPowerBarAltStatus.enable",
             default = true
         },
         {
@@ -592,7 +592,7 @@ local settings = {
                     settingType = SETTING_TYPE.ADDON_VARIABLE,
                     name = "背包卡顿修复",
                     tooltip = "缓解在战斗中当打开背包时严重掉帧的问题",
-                    key = "client.bugfix.bagUpdateCooldown",
+                    key = "client.bugfix.bagUpdateCooldown.enable",
                     default = true,
                     onValueChanged = function(value)
                         SanluliUtils:Print("设置已更改，重载界面后生效")
@@ -604,7 +604,26 @@ local settings = {
     }
 }
 
+-- 旧配置键迁移
+-- 这两项原先直接把完整键当作配置键 (模块名恰好等于完整键), 与 Core 拼接 module.."."..key 的规则冲突,
+-- 现统一改成完整键 + ".enable"; 迁移旧值, 避免老用户已保存的开关被重置成默认值
+local LEGACY_KEYS = {
+    ["blizzardui.forceShowPowerBarAltStatus.enable"] = "blizzardui.forceShowPowerBarAltStatus",
+    ["client.bugfix.bagUpdateCooldown.enable"] = "client.bugfix.bagUpdateCooldown",
+}
+local function MigrateLegacyKeys()
+    local db = SanluliUtils.Database
+    if not db then return end
+    for newKey, oldKey in pairs(LEGACY_KEYS) do
+        if db[newKey] == nil and db[oldKey] ~= nil then
+            db[newKey] = db[oldKey]
+            db[oldKey] = nil
+        end
+    end
+end
+
 local function Register()
+    MigrateLegacyKeys()
     LibBlzSettings:RegisterVerticalSettingsTable(ADDON_NAME, settings)
 end
 
