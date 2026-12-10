@@ -35,8 +35,10 @@ local function HandleItemLink(itemLink)
                 elseif line.socketType then
                     sockets = sockets.."|T"..string.format("Interface\\ItemSocketingFrame\\UI-EmptySocket-%s", line.socketType)..":12:12:0:0|t"
                 end
-            elseif line.type == Enum.TooltipDataLineType.RestrictedRaceClass and line.leftColor and line.leftColor:GenerateHexColor() ~= "ffffffff" then
-                -- 职业限制不可用
+            elseif line.type == Enum.TooltipDataLineType.UsageRequirement
+                and line.requirementType == Enum.TooltipDataUsageRequirementType.RaceClass
+                and line.usable == false then
+                -- 职业/种族限制不可用
                 canUse = false
             elseif strfind(line.leftText, ITEM_LEVEL:gsub("%%d", "%%d+")) then
                 local i, j = strfind(line.leftText, "%d+")
@@ -103,7 +105,7 @@ local function HandleItemLink(itemLink)
 
     -- 重新格式化钥石物品
     --[[
-        注: 
+        注:
         钥石有两种格式 分别为"|Hitem:XXXX|h[史诗钥石]|h"的物品形式以及"|Hkeystone:XXXX|h[钥石：XXXX(10)]"的钥石形式
         但将背包中的钥石链接至聊天框会自动转化为钥石格式而非物品格式
         物品格式的钥石链接仅在获得钥石时或与林多尔米对话更换或降低钥石时使用
@@ -229,7 +231,6 @@ ChatFrame_AddMessageEventFilter("CHAT_MSG_LOOT", chatFilter)                    
 ChatFrame_AddMessageEventFilter("CHAT_MSG_CURRENCY", chatFilter)                -- 货币
 ChatFrame_AddMessageEventFilter("CHAT_MSG_GUILD_ITEM_LOOTED", chatFilter)       -- 公会物品拾取
 
--- 公会新闻
 hooksecurefunc("GuildNewsButton_SetText", function(button, text_color, text, text1, text2, ...)
     if not Module:GetConfig(CONFIG_APPLY_TO_GUILD_NEWS) then return end
 
