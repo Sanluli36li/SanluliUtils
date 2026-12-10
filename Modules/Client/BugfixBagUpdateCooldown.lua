@@ -3,6 +3,9 @@ local ADDON_NAME, SanluliUtils = ...
 local Module = SanluliUtils:NewModule("client.bugfix.bagUpdateCooldown")
 local L = SanluliUtils.Locale
 
+-- 对应设置项 client 里的 "client.bugfix.bagUpdateCooldown"
+local CONFIG_ENABLE = "bugfix.bagUpdateCooldown"
+
 local updatedThisFrame = {}
 
 -- 每一帧清除记录
@@ -23,7 +26,7 @@ local function ContainerFrame_OnEvent_Limited(self, event, ...)
 end
 
 function Module:AfterLogin()
-    if Module:GetConfig() then
+    if Module:GetConfig(CONFIG_ENABLE) then
         ContainerFrameCombinedBags:SetScript("OnEvent", ContainerFrame_OnEvent_Limited)
         ContainerFrame1:SetScript("OnEvent", ContainerFrame_OnEvent_Limited)
         ContainerFrame2:SetScript("OnEvent", ContainerFrame_OnEvent_Limited)
