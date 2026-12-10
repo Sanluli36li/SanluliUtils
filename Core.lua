@@ -65,8 +65,9 @@ end
 
 -- 获取配置项
 -- 配置键缓存, 避免每次读取配置都进行字符串拼接 (批量刷新物品时配置读取会发生数千次)
--- 注意: 不传 key 时返回的是整个模块配置表, 只有当模块名恰好等于配置键时才会读到布尔值,
--- 模块里请始终显式传 key
+-- 注意: 拼出来的完整键是 module.."."..key, 必须与设置项里的 key 完全一致,
+-- 例如模块 blizzardui.forceShowPowerBarAltStatus 读 GetConfig("enable") 对应设置键
+-- blizzardui.forceShowPowerBarAltStatus.enable; 不传 key 时返回整个模块配置表
 local configKeyCache = {}
 function AddOn:GetConfig(module, key)
 	if self.Database then
