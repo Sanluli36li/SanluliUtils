@@ -10,6 +10,10 @@ local CONFIG_DISPLAY_ITEM_TYPE = "displayItemType"
 local CONFIG_DISPLAY_SOCKETS = "displaySockets"
 local CONFIG_APPLY_TO_GUILD_NEWS = "applyToGuildNews"
 
+-- "物品等级 %d" => "物品等级 %d+", 提前算好: 既避免每条消息每个链接重复拼一遍,
+-- 也避免 gsub 的第二个返回值 (替换次数) 被当成 strfind 的 init 参数传进去
+local ITEM_LEVEL_PATTERN = ITEM_LEVEL:gsub("%%d", "%%d+")
+
 local function HandleItemLink(itemLink)
     local color, metaData, itemName = itemLink:match("\124c([\\a-zA-Z0-9:]+)\124Hitem:([^\124]+)\124h(%b[])\124h\124r")
     local sourceItemName = strsub(itemName, 2, -2)
@@ -40,7 +44,7 @@ local function HandleItemLink(itemLink)
                 and line.usable == false then
                 -- 职业/种族限制不可用
                 canUse = false
-            elseif strfind(line.leftText, ITEM_LEVEL:gsub("%%d", "%%d+")) then
+            elseif line.leftText and strfind(line.leftText, ITEM_LEVEL_PATTERN) then
                 local i, j = strfind(line.leftText, "%d+")
                 local ilvl = tonumber(strsub(line.leftText, i, j))
                 if ilvl then
