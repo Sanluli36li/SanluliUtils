@@ -287,9 +287,6 @@ local settings = {
                             tooltip = L["social.chat.hyperlinkEnhance.applyToGuildNews.tooltip"],
                             key = "social.chat.hyperlinkEnhance.applyToGuildNews",
                             default = true,
-                            isVisiable = function ()
-                                return not SanluliUtils
-                            end
                         },
                     }
                 },
