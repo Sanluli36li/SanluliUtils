@@ -55,10 +55,8 @@ hooksecurefunc("FriendsFrame_UpdateFriendButton", function(button, elementData)
             -- 战网好友
             local accountInfo = C_BattleNet.GetFriendAccountInfo(id)
             if accountInfo then
+                -- 真实姓名的隐藏交给客户端姓名遮罩, 这里直接用暴雪的显示名
                 local nameText = BNet_GetBNetAccountName(accountInfo)
-                if SanluliUtils:GetConfig("social.privacyMode.hideBattleNetFriendsRealName.enable") then
-                    nameText = BNet_GetTruncatedBattleTag(accountInfo.battleTag) or nameText
-                end
 
                 local characterName
 

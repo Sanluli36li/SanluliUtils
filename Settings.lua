@@ -352,7 +352,10 @@ local settings = {
                     name = L["social.privacyMode.hideBattleNetFriendsRealName.title"],
                     tooltip = L["social.privacyMode.hideBattleNetFriendsRealName.tooltip"],
                     key = "social.privacyMode.hideBattleNetFriendsRealName.enable",
-                    default = false
+                    default = false,
+                    onValueChanged = function (value)
+                        SanluliUtils.Modules["social.privacyMode"]:ApplyNameMasking(value)
+                    end
                 },
                 {
                     -- 隐藏战网昵称后缀
