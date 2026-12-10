@@ -44,7 +44,7 @@ local function SellJunkItems(blizzardMethod, sellAllItems)
             -- 跳过定义为忽略出售垃圾的背包
             if (not C_Container.GetBagSlotFlag(bagId, 64)) then
 
-                for slot = 0, C_Container.GetContainerNumSlots(bagId) do
+                for slot = 0, C_Container.GetContainerNumSlots(bagId) - 1 do
                     -- 仅售出12件物品，保证可以回购，防止误售
                     if sold >= 12 and (not blizzardMethod) and (not sellAllItems) then
                         break
@@ -53,15 +53,18 @@ local function SellJunkItems(blizzardMethod, sellAllItems)
                     local itemInfo = C_Container.GetContainerItemInfo(bagId, slot)
                     if (itemInfo and not itemInfo.isLocked) then
                         if (itemInfo.quality == Enum.ItemQuality.Poor and not itemInfo.hasNoValue) then
-                            local price = itemInfo.stackCount * select(11, C_Item.GetItemInfo(itemInfo.hyperlink))
-                            if not blizzardMethod then
-                                -- 使用右键方式出售物品
-                                C_Container.UseContainerItem(bagId, slot)
-                            end
+                            -- 物品信息未缓存时价格为 nil, 用 0 兜底避免报错
+                            local price = itemInfo.stackCount * (select(11, C_Item.GetItemInfo(itemInfo.hyperlink)) or 0)
 
-                            -- 统计物品数量和价值
-                            totalPrice = totalPrice + price
-                            sold = sold + 1
+                            if blizzardMethod then
+                                -- 使用暴雪内置出售所有垃圾方法, 此处仅统计
+                                totalPrice = totalPrice + price
+                                sold = sold + 1
+                            elseif C_Container.UseContainerItem(bagId, slot) ~= false then
+                                -- 使用右键方式出售物品 (返回 nil 时按成功处理, 保证 12 件的回购上限不被突破)
+                                totalPrice = totalPrice + price
+                                sold = sold + 1
+                            end
                         end
                     end
                 end
