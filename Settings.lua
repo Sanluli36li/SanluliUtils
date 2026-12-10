@@ -410,7 +410,9 @@ local settings = {
                     key = "addons.simulationcraft.forceHideMinimap",
                     default = true,
                     onValueChanged = function (value)
-                        SanluliUtils.Modules.addons.SetSimulationCraftMinimap(not value)
+                        if not SanluliUtils.Modules.addons.SetSimulationCraftMinimap(not value) then
+                            SanluliUtils:Print(L["addons.simulationcraft.missingLib"])
+                        end
                     end,
                     isVisible = function ()
                         return C_AddOns.DoesAddOnExist("SimulationCraft")
