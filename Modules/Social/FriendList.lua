@@ -21,59 +21,48 @@ local function ClassColoredText(text, className)
     end
 end
 
-local function GetCharacterName(accountInfo, withRealmName, format, useClassColor)
-    if not format then
-        format = "%s"
-    end
-    if accountInfo then
-        local characterName = BNet_GetValidatedCharacterName(accountInfo.gameAccountInfo.characterName, nil, accountInfo.gameAccountInfo.clientProgram)
-
-        if withRealmName and accountInfo.gameAccountInfo.realmID and accountInfo.gameAccountInfo.realmID ~= GetRealmID() and accountInfo.gameAccountInfo.realmName then
-            characterName = characterName.."-"..accountInfo.gameAccountInfo.realmName
-        end
-
-        if characterName ~= "" then
-            if useClassColor and accountInfo.gameAccountInfo.className and accountInfo.gameAccountInfo.clientProgram == BNET_CLIENT_WOW then
-                return ClassColoredText(string.format(format, characterName), accountInfo.gameAccountInfo.className)
-            else
-                return string.format(format, characterName)
-            end
-        end
-    end
-end
-
 hooksecurefunc("FriendsFrame_UpdateFriendButton", function(button, elementData)
-    if Module:GetConfig(CONFIG_FRIEND_LIST_CHARACTER_NAME_CLASS_COLOR) then
-        local id = button.id
-        if button.buttonType == FRIENDS_BUTTON_TYPE_WOW then
-            -- 游戏好友
-            local info = C_FriendList.GetFriendInfoByIndex(id)
-            if info and info.name and info.className and info.level then
-                button.name:SetText(ClassColoredText(info.name, info.className)..", "..format(FRIENDS_LEVEL_TEMPLATE, info.level, info.className))
+    if not Module:GetConfig(CONFIG_FRIEND_LIST_CHARACTER_NAME_CLASS_COLOR) then
+        return
+    end
+
+    local id = button.id
+
+    if button.buttonType == FRIENDS_BUTTON_TYPE_WOW then
+        -- 游戏好友: 与暴雪一致, 只有在线好友才带等级和职业
+        local info = C_FriendList.GetFriendInfoByIndex(id)
+        if info and info.connected and info.name and info.className and info.level then
+            button.name:SetText(ClassColoredText(info.name, info.className)..", "..format(FRIENDS_LEVEL_TEMPLATE, info.level, info.className))
+        end
+    elseif button.buttonType == FRIENDS_BUTTON_TYPE_BNET then
+        -- 战网好友: 完全按暴雪 FriendsFrame_GetBNetAccountNameAndStatus 的拼法,
+        -- 只把括号里角色名的颜色换成职业色, 其余 (遮罩名、赛季图标、色盲标记、颜色分段) 保持原生
+        local accountInfo = C_BattleNet.GetFriendAccountInfo(id)
+        if not accountInfo then
+            return
+        end
+
+        local gameAccountInfo = accountInfo.gameAccountInfo
+        local nameText = BNet_GetBNetAccountName(accountInfo)
+        local characterName = FriendsFrame_GetFormattedCharacterName(gameAccountInfo.characterName, nil, gameAccountInfo.clientProgram, gameAccountInfo.timerunningSeasonID)
+        if not characterName or characterName == "" then
+            return
+        end
+
+        if gameAccountInfo.clientProgram == BNET_CLIENT_WOW and CanCooperateWithGameAccount(accountInfo) then
+            local colorCode = FRIENDS_WOW_NAME_COLOR_CODE
+            -- sameProjectId 开启时 (默认) 只给相同版本的角色名染色, 其他版本保持暴雪的其它游戏颜色
+            if (not Module:GetConfig(CONFIG_FRIEND_LIST_CHARACTER_NAME_CLASS_COLOR_SAME_PROJECT_ID) or gameAccountInfo.wowProjectID == WOW_PROJECT_ID)
+                and CLASSES_COLORS[gameAccountInfo.className] then
+                colorCode = CLASSES_COLORS[gameAccountInfo.className]
             end
-        elseif button.buttonType == FRIENDS_BUTTON_TYPE_BNET then
-            -- 战网好友
-            local accountInfo = C_BattleNet.GetFriendAccountInfo(id)
-            if accountInfo then
-                -- 真实姓名的隐藏交给客户端姓名遮罩, 这里直接用暴雪的显示名
-                local nameText = BNet_GetBNetAccountName(accountInfo)
-
-                local characterName
-
-                if Module:GetConfig(CONFIG_FRIEND_LIST_CHARACTER_NAME_CLASS_COLOR) and (not Module:GetConfig(CONFIG_FRIEND_LIST_CHARACTER_NAME_CLASS_COLOR_SAME_PROJECT_ID) or (accountInfo.gameAccountInfo and accountInfo.gameAccountInfo.wowProjectID == WOW_PROJECT_ID)) then
-                    characterName = GetCharacterName(accountInfo, false, "(%s)", true)
-                else
-                    local name = GetCharacterName(accountInfo, false, "(%s)", false)
-                    if name then
-                        characterName = FRIENDS_OTHER_NAME_COLOR_CODE..name..FONT_COLOR_CODE_CLOSE
-                    end
-                    
-                end
-
-                if characterName then
-                    button.name:SetText(nameText.." "..characterName)
-                end
+            button.name:SetText(nameText.." "..colorCode.."("..characterName..")"..FONT_COLOR_CODE_CLOSE)
+        else
+            -- 不能合作的账号: 暴雪在色盲模式下会追加标记, 且用的是未格式化的角色名, 这里保持一致
+            if GetCVarBool("colorblindMode") then
+                characterName = (gameAccountInfo.characterName or "")..CANNOT_COOPERATE_LABEL
             end
+            button.name:SetText(nameText.." "..FRIENDS_OTHER_NAME_COLOR_CODE.."("..characterName..")"..FONT_COLOR_CODE_CLOSE)
         end
     end
 end)
