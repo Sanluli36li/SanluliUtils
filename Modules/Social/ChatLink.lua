@@ -14,6 +14,60 @@ local CONFIG_APPLY_TO_GUILD_NEWS = "applyToGuildNews"
 -- 也避免 gsub 的第二个返回值 (替换次数) 被当成 strfind 的 init 参数传进去
 local ITEM_LEVEL_PATTERN = ITEM_LEVEL:gsub("%%d", "%%d+")
 
+local TOOLTIP_CACHE_LIMIT = 300
+local tooltipCache = {}
+local tooltipCacheCount = 0
+
+-- 同一个物品链接解析出的 tooltip 数据是稳定的, 按 itemString 缓存:
+-- C_TooltipInfo.GetHyperlink 会把整个 tooltip 构造一遍, 每条聊天消息每个链接都调一次开销很大
+local function GetItemTooltipData(itemLink, metaData)
+    local data = tooltipCache[metaData]
+    if data then
+        return data
+    end
+
+    local tooltipInfo = C_TooltipInfo.GetHyperlink(itemLink)
+    if not tooltipInfo or tooltipInfo.type ~= Enum.TooltipDataType.Item or not tooltipInfo.lines then
+        -- 没拿到有效数据时不缓存, 之后还能再试
+        return
+    end
+
+    data = { canUse = true }
+    for _, line in ipairs(tooltipInfo.lines) do
+        if line.type == Enum.TooltipDataLineType.ItemBinding then
+            data.bonding = line.bonding
+        elseif line.type == Enum.TooltipDataLineType.GemSocket then
+            -- 插槽信息: 这里只记录图标, 显示与否交给 displaySockets 决定, 避免缓存被设置影响
+            data.socketIcons = data.socketIcons or {}
+            if line.gemIcon then
+                data.socketIcons[#data.socketIcons + 1] = line.gemIcon
+            elseif line.socketType then
+                data.socketIcons[#data.socketIcons + 1] = string.format("Interface\\ItemSocketingFrame\\UI-EmptySocket-%s", line.socketType)
+            end
+        elseif line.type == Enum.TooltipDataLineType.UsageRequirement
+            and line.requirementType == Enum.TooltipDataUsageRequirementType.RaceClass
+            and line.usable == false then
+            -- 职业/种族限制不可用
+            data.canUse = false
+        elseif line.leftText and strfind(line.leftText, ITEM_LEVEL_PATTERN) then
+            local i, j = strfind(line.leftText, "%d+")
+            if i then
+                data.itemLevel = tonumber(strsub(line.leftText, i, j)) or data.itemLevel
+            end
+        end
+    end
+
+    if tooltipCacheCount >= TOOLTIP_CACHE_LIMIT then
+        -- 简单的整表清空, 够用且不用维护 LRU
+        tooltipCache = {}
+        tooltipCacheCount = 0
+    end
+    tooltipCache[metaData] = data
+    tooltipCacheCount = tooltipCacheCount + 1
+
+    return data
+end
+
 local function HandleItemLink(itemLink)
     local color, metaData, itemName = itemLink:match("\124c([\\a-zA-Z0-9:]+)\124Hitem:([^\124]+)\124h(%b[])\124h\124r")
     local sourceItemName = strsub(itemName, 2, -2)
@@ -27,29 +81,16 @@ local function HandleItemLink(itemLink)
     local canUse = true
     local sockets = ""
 
-    local tooltipInfo = C_TooltipInfo.GetHyperlink(itemLink)
-    if tooltipInfo and tooltipInfo.type == Enum.TooltipDataType.Item and tooltipInfo.lines then
-        for i, line in ipairs(tooltipInfo.lines) do
-            if line.type == Enum.TooltipDataLineType.ItemBinding then
-                bonding = line.bonding
-            elseif Module:GetConfig(CONFIG_DISPLAY_SOCKETS) and line.type == Enum.TooltipDataLineType.GemSocket then
-                -- 插槽信息
-                if line.gemIcon then
-                    sockets = sockets.."|T"..line.gemIcon..":12:12:0:0|t"
-                elseif line.socketType then
-                    sockets = sockets.."|T"..string.format("Interface\\ItemSocketingFrame\\UI-EmptySocket-%s", line.socketType)..":12:12:0:0|t"
-                end
-            elseif line.type == Enum.TooltipDataLineType.UsageRequirement
-                and line.requirementType == Enum.TooltipDataUsageRequirementType.RaceClass
-                and line.usable == false then
-                -- 职业/种族限制不可用
-                canUse = false
-            elseif line.leftText and strfind(line.leftText, ITEM_LEVEL_PATTERN) then
-                local i, j = strfind(line.leftText, "%d+")
-                local ilvl = tonumber(strsub(line.leftText, i, j))
-                if ilvl then
-                    itemLevel = ilvl
-                end
+    local tooltipData = GetItemTooltipData(itemLink, metaData)
+    if tooltipData then
+        bonding = tooltipData.bonding
+        canUse = tooltipData.canUse
+        if tooltipData.itemLevel then
+            itemLevel = tooltipData.itemLevel
+        end
+        if Module:GetConfig(CONFIG_DISPLAY_SOCKETS) and tooltipData.socketIcons then
+            for _, icon in ipairs(tooltipData.socketIcons) do
+                sockets = sockets.."|T"..icon..":12:12:0:0|t"
             end
         end
     end
