@@ -53,6 +53,25 @@ TELEPORT_EQUIPMENTS[12] = TELEPORT_EQUIPMENTS[11]
 
 local equipmentItems = {}
 local waitingCombatLockdown = false
+local cacheInitialized = false
+
+-- 初始化装备记录: 登录/首次进入世界时把传送装备栏位上当前的普通装备缓存下来
+-- (只读一次, 之后由 PLAYER_EQUIPMENT_CHANGED 维护, 避免相互覆盖)
+local function InitEquipmentCache()
+    if cacheInitialized then return end
+    cacheInitialized = true
+
+    for i = 1, 17 do
+        local teleportItems = TELEPORT_EQUIPMENTS[i]
+        if teleportItems then
+            local itemId = GetInventoryItemID("player", i)
+            -- 若该栏位已经是传送装备, 说明没有可换回的目标
+            if itemId and not teleportItems[itemId] then
+                equipmentItems[i] = GetInventoryItemLink("player", i)
+            end
+        end
+    end
+end
 
 local function CheckTeleportEquipment()
     for i = 1, 17 do
@@ -69,24 +88,27 @@ local function CheckTeleportEquipment()
     end
 end
 
-function Module:ITEM_LOCK_CHANGED(slotIndex, slotIndex2)
-    if slotIndex and not slotIndex2 then
-        local itemId = GetInventoryItemID("player", slotIndex)
+function Module:PLAYER_EQUIPMENT_CHANGED(slotIndex, hasCurrent)
+    if not slotIndex or not hasCurrent then return end
 
-        if TELEPORT_EQUIPMENTS[slotIndex] then
-            if TELEPORT_EQUIPMENTS[slotIndex][itemId] then
-                -- 换上传送物品时忽略
-            else
-                -- 记录每次更换的装备
-                equipmentItems[slotIndex] = GetInventoryItemLink("player", slotIndex)
-            end
-        end
+    local teleportItems = TELEPORT_EQUIPMENTS[slotIndex]
+    if not teleportItems then return end
+
+    local itemId = GetInventoryItemID("player", slotIndex)
+    if itemId and teleportItems[itemId] then
+        -- 换上传送物品时忽略, 保留上一个普通装备的记录
+        return
     end
+
+    -- 记录每次更换的装备
+    equipmentItems[slotIndex] = GetInventoryItemLink("player", slotIndex)
 end
-Module:RegisterEvent("ITEM_LOCK_CHANGED")
+Module:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 
 function Module:PLAYER_ENTERING_WORLD()
     if self:GetConfig(CONFIG_ENABLE) then
+        InitEquipmentCache()
+
         if InCombatLockdown() then
             waitingCombatLockdown = true
             return
@@ -106,11 +128,5 @@ end
 Module:RegisterEvent("PLAYER_REGEN_ENABLED")
 
 function Module:AfterLogin()
-    for i = 1, 17 do
-        if TELEPORT_EQUIPMENTS[i] then
-            if not TELEPORT_EQUIPMENTS[i][itemId] then
-                equipmentItems[i] = GetInventoryItemLink("player", i)
-            end
-        end
-    end
+    InitEquipmentCache()
 end
