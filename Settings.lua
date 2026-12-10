@@ -299,6 +299,11 @@ local settings = {
                     key = "social.chat.tabSwitch.enable",
                     default = true
                 },
+                --[[ 战网聊天名称格式: 已停用
+                     该功能只能通过替换暴雪全局函数 GetBNPlayerLink 实现, 而它返回的链接会被暴雪
+                     自己的聊天/好友列表代码引用, 替换后这些调用方会被标记污染, 点击链接里的
+                     邀请、密语等受保护动作会失败, 无法在不污染的前提下实现, 因此关闭此开关.
+                     实现代码保留在 Modules\Social\BattleNetPlayerLink.lua
                 {
                     -- 战网聊天名称格式
                     controlType = CONTROL_TYPE.CHECKBOX_AND_DROPDOWN,
@@ -321,6 +326,7 @@ local settings = {
                         }
                     }
                 },
+                ]]
                 {
                     controlType = CONTROL_TYPE.SECTION_HEADER,
                     name = L["social.friendsList.title"],
