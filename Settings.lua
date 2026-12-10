@@ -62,7 +62,7 @@ local settings = {
             name = L["automatic.autoInputConfirm.title"],
             tooltip = L["automatic.autoInputConfirm.tooltip"],
             key = "automatic.autoInputConfirm.enable",
-            default = true
+            default = false
         },
         {
             -- 自动贪婪
